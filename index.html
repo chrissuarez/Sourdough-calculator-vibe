@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sourdough Framework Calculator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="page">
+        <header class="page__header">
+            <h1>Sourdough Framework Calculator</h1>
+            <p>Plan your dough using Baker's Math and Fermentolysis guidance inspired by <em>The Sourdough Framework</em>.</p>
+        </header>
+
+        <section class="panel">
+            <h2>Inputs</h2>
+            <form id="calculator-form" class="form">
+                <div class="form__group">
+                    <label for="flour-weight">Total Flour Weight (g)</label>
+                    <input id="flour-weight" name="flourWeight" type="number" inputmode="decimal" min="1" value="1000" required>
+                </div>
+
+                <div class="form__group">
+                    <label for="hydration">Target Dough Hydration (%)</label>
+                    <input id="hydration" name="hydration" type="number" inputmode="decimal" min="40" max="110" step="0.5" value="70" required>
+                </div>
+
+                <div class="form__group">
+                    <label for="salt">Salt Percentage (%)</label>
+                    <input id="salt" name="salt" type="number" inputmode="decimal" min="0.5" max="5" step="0.1" value="2" required>
+                    <small>2% is a common baseline for balanced flavour.</small>
+                </div>
+
+                <div class="form__group">
+                    <label for="starter-type">Starter Type</label>
+                    <select id="starter-type" name="starterType">
+                        <option value="regular" selected>Regular (100% hydration)</option>
+                        <option value="stiff">Stiff (60% hydration)</option>
+                        <option value="liquid">Liquid (~500% hydration)</option>
+                    </select>
+                </div>
+
+                <div class="form__group form__group--inline">
+                    <label for="temperature">Ambient Temperature</label>
+                    <div class="input-with-unit">
+                        <input id="temperature" name="temperature" type="number" inputmode="decimal" value="24" step="0.5" required>
+                        <select id="temperature-unit" name="temperatureUnit">
+                            <option value="celsius" selected>&deg;C</option>
+                            <option value="fahrenheit">&deg;F</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form__group">
+                    <label for="fermentation-hours">Target Bulk Fermentation Time (hours)</label>
+                    <input id="fermentation-hours" name="fermentationHours" type="number" inputmode="decimal" min="4" max="24" step="0.5" value="10" required>
+                    <small>Fermentolysis sweet spot: 8 – 12 hours.</small>
+                </div>
+
+                <fieldset class="form__fieldset">
+                    <legend>Flour Mix-ins</legend>
+                    <p class="fieldset__hint">Use Baker's Math percentages of total flour. Values must add up to 100% or less.</p>
+                    <div id="mixins-list" class="mixins"></div>
+                    <button type="button" id="add-mixin" class="button button--ghost">Add Mix-in</button>
+                </fieldset>
+
+                <fieldset class="form__fieldset">
+                    <legend>Starter Inoculation</legend>
+                    <div class="radio-group">
+                        <label class="radio-option">
+                            <input type="radio" name="inoculationMode" value="auto" checked>
+                            <span>Recommended (adjusts for temperature and time)</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="inoculationMode" value="manual">
+                            <span>Custom inoculation percentage</span>
+                        </label>
+                    </div>
+                    <div class="form__group form__group--inline">
+                        <label for="custom-inoculation">Manual Inoculation (%)</label>
+                        <input id="custom-inoculation" name="customInoculation" type="number" inputmode="decimal" min="0.5" max="40" step="0.5" value="20" disabled>
+                    </div>
+                </fieldset>
+
+                <button type="button" id="calculate-btn" class="button button--primary">Update Recipe</button>
+            </form>
+            <p id="form-error" class="form__error" role="alert" aria-live="polite"></p>
+        </section>
+
+        <section class="panel">
+            <h2>Calculated Recipe</h2>
+            <div id="results" class="results">
+                <div class="results__row">
+                    <span class="results__label">Recommended Starter (Inoculation Rate)</span>
+                    <span class="results__value" id="inoculation"></span>
+                </div>
+                <div class="results__row">
+                    <span class="results__label">Starter Weight</span>
+                    <span class="results__value" id="starter-weight"></span>
+                </div>
+                <div class="results__row">
+                    <span class="results__label">Starter Contribution</span>
+                    <span class="results__value" id="starter-contribution"></span>
+                </div>
+                <div class="results__row">
+                    <span class="results__label">Additional Flour to Add</span>
+                    <span class="results__value" id="additional-flour"></span>
+                </div>
+                <div class="results__row">
+                    <span class="results__label">Water to Add</span>
+                    <span class="results__value" id="additional-water"></span>
+                </div>
+                <div class="results__row">
+                    <span class="results__label">Salt to Add</span>
+                    <span class="results__value" id="salt-weight"></span>
+                </div>
+                <div class="results__row">
+                    <span class="results__label">Estimated Final Dough Weight</span>
+                    <span class="results__value" id="dough-weight"></span>
+                </div>
+            </div>
+
+            <section class="panel__sub">
+                <h3>Flour Breakdown</h3>
+                <table class="table" aria-describedby="flour-summary">
+                    <thead>
+                        <tr>
+                            <th scope="col">Flour Type</th>
+                            <th scope="col">% of Total Flour</th>
+                            <th scope="col">Weight (g)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="flour-table-body"></tbody>
+                </table>
+                <p id="flour-summary" class="table__summary"></p>
+            </section>
+        </section>
+
+        <section class="panel guidance">
+            <h2>Fermentation Guidance</h2>
+            <article>
+                <h3>Aliquot Monitoring</h3>
+                <p id="aliquot-guidance"></p>
+            </article>
+            <article>
+                <h3>Hydration Readiness</h3>
+                <p>Perform a quick flour absorption check: mix 10&nbsp;g flour with 7&nbsp;g, 8&nbsp;g, and 9&nbsp;g water separately. The ratio that holds shape without tearing marks the upper hydration boundary for this flour blend.</p>
+            </article>
+            <article>
+                <h3>Process Notes</h3>
+                <ul>
+                    <li>Use the inoculation rate to time your Fermentolysis: more starter shortens bulk fermentation, less starter elongates it.</li>
+                    <li>Reassess hydration if using very thirsty flours (high protein or stone-milled). Increase water gradually during mixing.</li>
+                    <li>Monitor the dough temperature; aim for 24&nbsp;&deg;C dough temperature to stay within the sweet spot.</li>
+                </ul>
+            </article>
+        </section>
+    </main>
+
+    <footer class="page__footer">
+        <small>Inspired by <em>The Sourdough Framework</em> — calculations follow Baker's Math conventions.</small>
+    </footer>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>
